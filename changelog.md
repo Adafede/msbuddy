@@ -1,6 +1,33 @@
 msbuddy changelog
 =================
 
+2.1.2 (2026-12-06)
+- Software-only maintenance release keeping the frozen `v1.0` databases
+  (`formula_db_v1.0.msbdb`, `common_db_v1.0.msbdb`) and `ml_v2.1.0.joblib`
+  model bundle completely unchanged; all default `ppm=True` queries using
+  canonical adduct strings or `adduct="auto"` are bit-for-bit identical to
+  `2.1.0` and `2.1.1`.
+- Match Stage-0 adduct head classes by canonical composition signature
+  (`adduct_signature`) in `msbuddy/_v2_engine.py:_compute_s0_adduct_logprob` so
+  equivalent known-adduct spellings (`[M+H-H2O]+`, `[M+FA-H]-`/`[M+HCOOH-H]-`/
+  `[M+HCOO]-`, `[M+HAc-H]-`/`[M+CH3COOH-H]-`/`[M+CH3COO]-`, `[M+NH3+H]+`)
+  produce bit-for-bit identical scores to their canonical counterparts
+  (`[M-H2O+H]+`, `[M+CH2O2-H]-`, `[M+C2H4O2-H]-`, `[M+NH4]+`) instead of
+  defaulting `s0_adduct_logprob` to `0.0`.
+- Gate the extended `mz_upper = 5000` precursor ceiling in
+  `Msbuddy._annotate_formula_prepare` on both `model_v2_loaded` and
+  `use_spectral=True` so legacy `use_spectral=False` fallback runs cleanly
+  enforce the `< 1500` m/z ceiling; update `mass_to_formula` and
+  `mz_to_formula` docstrings to reflect `> 1500 Da` `formula_db_v1.0` support.
+- Align `main_nextflow.py` with `main_cmd.py`: reject conflicting `-hal 0` +
+  nonzero halogen bounds, preserve row 1 of headerless and UTF-8 BOM USI CSVs,
+  expose `--na-min`/`--na-max`, `--k-min`/`--k-max`, `--max-candidates`,
+  `--no-spectral`, `--data-dir`, custom DB/model overrides, and configurable
+  `-o`/`--output`, and remove the hardcoded `n_cpu = 8` cap.
+- Add unit and end-to-end regression tests in
+  `tests/test_adduct_canonical_and_nextflow.py` and update
+  `tests/test_data_configuration.py`.
+
 2.1.1 (2026-12-04)
 - Software-only maintenance release keeping the frozen `v1.0` databases
   (`formula_db_v1.0.msbdb`, `common_db_v1.0.msbdb`) and `ml_v2.1.0.joblib`

@@ -2,7 +2,18 @@ Release history and validation
 ==============================
 
 This page summarizes major releases and validation benchmarks. For a concise change log, see `changelog.md <https://github.com/Philipbear/msbuddy/blob/main/changelog.md>`_.
-Jump to :ref:`update-2-1-1`, :ref:`update-2-1`, :ref:`update-2-0-1`, :ref:`update-2-0`, :ref:`update-1-4`, or :ref:`update-1-3`.
+Jump to :ref:`update-2-1-2`, :ref:`update-2-1-1`, :ref:`update-2-1`, :ref:`update-2-0-1`, :ref:`update-2-0`, :ref:`update-1-4`, or :ref:`update-1-3`.
+
+.. _update-2-1-2:
+
+Version 2.1.2 (6 December 2026)
+-------------------------------
+
+Software-only maintenance release keeping the ``v1.0`` databases and ``ml_v2.1.0.joblib`` model bundle unchanged (bit-for-bit identical predictions to ``2.1.0`` and ``2.1.1`` on canonical adduct queries and ``adduct="auto"``):
+
+* **Canonical Stage-0 adduct matching:** Resolves Stage-0 adduct head classes by canonical composition signature (``adduct_signature``) in ``_compute_s0_adduct_logprob`` so equivalent known-adduct spellings (such as ``[M+H-H2O]+``, ``[M+FA-H]-``/``[M+HCOO]-``, ``[M+HAc-H]-``/``[M+CH3COO]-``, and ``[M+NH3+H]+``) score identically to their canonical forms.
+* **Fallback precursor m/z gating:** Gates the extended ``mz < 5000`` precursor ceiling on ``use_spectral=True`` so ``--no-spectral`` / ``use_spectral=False`` legacy fallback runs retain the ``< 1500`` m/z ceiling, and updates ``mass_to_formula`` / ``mz_to_formula`` docstrings for ``formula_db_v1.0`` tail support above 1,500 Da.
+* **Nextflow wrapper parity:** Aligns ``main_nextflow.py`` with ``main_cmd.py`` (rejects conflicting ``-hal 0`` + nonzero halogen bounds, preserves row 1 of headerless USI CSVs, adds ``--na-min``/``--na-max``, ``--k-min``/``--k-max``, ``--max-candidates``, ``--no-spectral``, ``--data-dir``, and ``--output`` options, and removes the ``n_cpu <= 8`` cap).
 
 .. _update-2-1-1:
 
