@@ -18,6 +18,7 @@ Pipeline:
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -28,6 +29,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy.special import gammaln, logsumexp
 
+from msbuddy._candidate_selection import adduct_signature
 from msbuddy._fast_db import (
     ELEM_MASSES_F64,
     MASS_E,
@@ -2038,17 +2040,34 @@ def _run_s0_onnx_batch(
     return ep_o, pr_o, z_o, adl_o, pe_o
 
 
+@lru_cache(maxsize=1)
+def _adduct_head_sig_maps() -> Tuple[Dict[tuple, int], Dict[tuple, int]]:
+    """Map canonical (m, charge, net_formula) signatures to Stage-0 adduct head indices."""
+    pos_map = {
+        adduct_signature(Adduct(text, True, report_invalid=True)): idx
+        for idx, text in enumerate(AUTO_ADDUCTS_POS)
+    }
+    neg_map = {
+        adduct_signature(Adduct(text, False, report_invalid=True)): idx
+        for idx, text in enumerate(AUTO_ADDUCTS_NEG)
+    }
+    return pos_map, neg_map
+
+
 def _compute_s0_adduct_logprob(adl: Optional[np.ndarray], ion: Adduct) -> float:
     if adl is None:
         return 0.0
     pos_mode = int(ion.charge) > 0
     n_pos = len(AUTO_ADDUCTS_POS)
-    cls_list = AUTO_ADDUCTS_POS if pos_mode else AUTO_ADDUCTS_NEG
+    pos_map, neg_map = _adduct_head_sig_maps()
+    sig_map = pos_map if pos_mode else neg_map
+    expected_len = len(AUTO_ADDUCTS_POS) if pos_mode else len(AUTO_ADDUCTS_NEG)
     sub_logits = np.asarray(adl[:n_pos] if pos_mode else adl[n_pos:], dtype=np.float64)
-    if sub_logits.size != len(cls_list) or ion.string not in cls_list:
+    cls_idx = sig_map.get(adduct_signature(ion))
+    if sub_logits.size != expected_len or cls_idx is None:
         return 0.0
     log_probs = sub_logits - logsumexp(sub_logits)
-    return float(log_probs[cls_list.index(ion.string)])
+    return float(log_probs[cls_idx])
 
 
 def _cross_adduct_rerank_v21(hyps: List[dict], rt: dict) -> Dict[Tuple[int, int], float]:

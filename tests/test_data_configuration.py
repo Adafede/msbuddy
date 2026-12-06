@@ -112,7 +112,7 @@ class DataConfigurationTests(unittest.TestCase):
     def test_nextflow_passes_element_limits_to_the_revised_configuration(self):
         import main_nextflow
 
-        for flags, expected in (([], True), (['-hal', '1'], True), (['-hal', '0'], False)):
+        for flags, expected in (([], True), (['-hal', '1'], True)):
             with self.subTest(flags=flags), \
                  patch.object(sys, 'argv', ['main_nextflow', '-input', 'input.mgf',
                                             '-c_max', '42', '-cl_max', '3', *flags]), \
@@ -124,10 +124,26 @@ class DataConfigurationTests(unittest.TestCase):
             ranges = arguments['element_ranges']
             self.assertEqual(arguments['halogen'], expected)
             self.assertEqual(ranges['C'], (0, 42))
-            if expected:
-                self.assertEqual(ranges['Cl'], (0, 3))
-            else:
-                self.assertNotIn('Cl', ranges)
+            self.assertEqual(ranges['Cl'], (0, 3))
+
+        with patch.object(sys, 'argv', ['main_nextflow', '-input', 'input.mgf',
+                                        '-c_max', '42', '-hal', '0']), \
+             patch('main_nextflow.MsbuddyConfig') as config, \
+             patch('main_nextflow.Msbuddy', return_value=MagicMock()), \
+             patch('os.path.exists', return_value=True):
+            main_nextflow.main()
+        arguments = config.call_args.kwargs
+        ranges = arguments['element_ranges']
+        self.assertFalse(arguments['halogen'])
+        self.assertEqual(ranges['C'], (0, 42))
+        self.assertNotIn('Cl', ranges)
+
+        with patch.object(sys, 'argv', ['main_nextflow', '-input', 'input.mgf',
+                                        '-c_max', '42', '-cl_max', '3', '-hal', '0']), \
+             patch.object(sys, 'stderr'), \
+             self.assertRaises(SystemExit) as error:
+            main_nextflow.main()
+        self.assertEqual(error.exception.code, 2)
 
     def test_cli_and_nextflow_accept_the_shared_tof_setting(self):
         import main_nextflow

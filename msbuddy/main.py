@@ -465,7 +465,7 @@ class Msbuddy:
             raise ValueError("No data loaded.")
 
         cnt_pre = len(self.data)
-        mz_upper = 5000 if self._dependencies.get('model_v2_loaded') else 1500
+        mz_upper = 5000 if (self._dependencies.get('model_v2_loaded') and self.config.use_spectral) else 1500
         self.data = [mf for mf in self.data if 1 < mf.mz < mz_upper]
         cnt_post = len(self.data)
         if cnt_pre != cnt_post:
@@ -618,7 +618,8 @@ class Msbuddy:
                         integer_dbe: bool = True) -> List[FormulaResult]:
         """
         convert mass to formula, return list of formula strings
-        :param mass: target mass, should be <1500 Da
+        :param mass: target neutral mass (Da); covered across the loaded formula database
+            (indexed fast lookup below 1500 Da, tail lookup above 1500 Da up to ~2164 Da in v1.0)
         :param mass_tol: mass tolerance
         :param ppm: whether mass_tol is in ppm
         :param halogen: include F, Cl, Br and I by default; set False only when prior
@@ -646,7 +647,8 @@ class Msbuddy:
                       dbe_cutoff: float = 0.0, integer_dbe: bool = True) -> List[FormulaResult]:
         """
         convert mz to formula, return list of formula strings
-        :param mz: target mz, should be <1500 Da
+        :param mz: target precursor m/z; covered across the loaded formula database
+            (indexed fast lookup below 1500 Da neutral mass, tail lookup above 1500 Da)
         :param adduct: adduct string
         :param mz_tol: mz tolerance
         :param ppm: whether mz_tol is in ppm
